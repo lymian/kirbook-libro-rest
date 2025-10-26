@@ -16,11 +16,12 @@ import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/libros")
+@CrossOrigin(origins = "*")
 public class LibroController {
 
     @Autowired
     private LibroService libroService;
-    
+
     @Autowired
     private AuthService authService;
 
@@ -44,7 +45,7 @@ public class LibroController {
             @Valid @RequestBody LibroMergeDTO dto) {
 
         try {
-            //Extraer el token del header
+            // Extraer el token del header
             if (authorizationHeader == null || !authorizationHeader.startsWith("Bearer ")) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                         .body("Token no proporcionado o inválido");
@@ -52,23 +53,23 @@ public class LibroController {
 
             String token = authorizationHeader.substring(7);
 
-            //Llamar al servicio SOAP para validar el token
+            // Llamar al servicio SOAP para validar el token
             ValidateTokenResponse response = authService.validarToken(token);
 
-            //Verificar si el token es válido
+            // Verificar si el token es válido
             if (!response.isValid()) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                         .body("Token inválido o expirado");
             }
 
-            //Verificar rol
+            // Verificar rol
             String rol = response.getRol();
             if (!"ROLE_ADMIN".equalsIgnoreCase(rol)) {
                 return ResponseEntity.status(HttpStatus.FORBIDDEN)
                         .body("Solo los usuarios con rol ADMIN pueden registrar libros");
             }
 
-            //Crear el libro si el usuario tiene rol ADMIN
+            // Crear el libro si el usuario tiene rol ADMIN
             LibrosResponseDTO creado = libroService.crearLibro(dto);
             return ResponseEntity.status(HttpStatus.CREATED).body(creado);
 
@@ -114,7 +115,7 @@ public class LibroController {
         }
     }
 
-    //Cambiar estado también protegido
+    // Cambiar estado también protegido
     @PatchMapping("/cambiar-estado/{id}")
     public ResponseEntity<?> cambiarEstado(
             @RequestHeader("Authorization") String authorizationHeader,
@@ -178,4 +179,20 @@ public class LibroController {
         }
         return ResponseEntity.ok(pageResult);
     }
+
+    // restar stock
+    @PutMapping("/restar-stock/{idLibro}/{cantidad}")
+    public ResponseEntity<?> restarStock(
+            @PathVariable int idLibro,
+            @PathVariable int cantidad) {
+        try {
+            libroService.restarStock(idLibro, cantidad);
+            return ResponseEntity.ok().build();
+        } catch (RuntimeException ex) {
+            return ResponseEntity.badRequest().body(ex.getMessage());
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body(e.getMessage());
+        }
+    }
+
 }

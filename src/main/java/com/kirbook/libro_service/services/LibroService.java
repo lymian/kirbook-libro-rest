@@ -119,4 +119,17 @@ public class LibroService {
         return libro;
     }
 
+    // restar stock
+    public void restarStock(int idLibro, int cantidad) {
+        Libro libro = libroRepository.findById(idLibro)
+                .orElseThrow(() -> new RecursoNoEncontradoException("Libro no encontrado con ID: " + idLibro));
+
+        if (libro.getStock() < cantidad) {
+            throw new RuntimeException("Stock insuficiente para el libro con ID: " + idLibro);
+        }
+
+        libro.setStock(libro.getStock() - cantidad);
+        libroRepository.save(libro);
+    }
+
 }
